@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { createServer, type IncomingMessage } from 'node:http';
+import { createServer, type IncomingMessage, type RequestListener } from 'node:http';
+import { createServer as createTlsServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
 import type { Duplex } from 'node:stream';
 
@@ -130,15 +131,18 @@ function peerOver(socket: Duplex, path: string): WebSocketPeer {
   };
 }
 
-/** Starts a server on a free loopback port. */
-export async function startWebSocketServer(): Promise<WebSocketServer> {
+/** Starts a server on a free loopback port, over TLS where `tls` carries a certificate. */
+export async function startWebSocketServer(
+  tls?: { cert: Buffer; key: Buffer },
+  onRequest: RequestListener = (_request, response) => {
+    response.writeHead(426);
+    response.end();
+  },
+): Promise<WebSocketServer> {
   const peers: WebSocketPeer[] = [];
   const waiting: ((peer: WebSocketPeer) => void)[] = [];
   const sockets = new Set<Duplex>();
-  const http = createServer((_request, response) => {
-    response.writeHead(426);
-    response.end();
-  });
+  const http = tls === undefined ? createServer(onRequest) : createTlsServer(tls, onRequest);
   http.on('upgrade', (request: IncomingMessage, socket: Duplex) => {
     sockets.add(socket);
     const key = request.headers['sec-websocket-key'] ?? '';
@@ -155,7 +159,7 @@ export async function startWebSocketServer(): Promise<WebSocketServer> {
   await new Promise<void>((resolve) => http.listen(0, '127.0.0.1', resolve));
   const { port } = http.address() as AddressInfo;
   return {
-    origin: `http://127.0.0.1:${port}`,
+    origin: `${tls === undefined ? 'http' : 'https'}://127.0.0.1:${port}`,
     nextPeer: () =>
       new Promise((resolve) => {
         const peer = peers.shift();
@@ -164,6 +168,7 @@ export async function startWebSocketServer(): Promise<WebSocketServer> {
       }),
     stop: async () => {
       for (const socket of sockets) socket.destroy();
+      http.closeAllConnections();
       await new Promise((resolve) => http.close(resolve));
     },
   };
