@@ -1,0 +1,13 @@
+{
+  "systems": [
+    {
+      "name": "truenas",
+      "host": "truenas.local",
+      "username": "mcp-readonly",
+      "apiKeyEnv": "TRUENAS_API_KEY",
+      "tlsFingerprint": "REPLACE_WITH_SHA256_FINGERPRINT",
+      "readOnly": true
+    }
+  ],
+  "readOnly": true
+}

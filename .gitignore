@@ -20,3 +20,8 @@ coverage/
 
 # packaging artifacts
 package.tgz
+
+# Secrets
+.env
+.env.*
+!.env.example
