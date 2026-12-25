@@ -22,6 +22,7 @@
 import type { TLSSocket } from 'node:tls';
 import type { ClientFactory } from '@truenas/mcp-base';
 import type { buildConnector as BuildConnector, Dispatcher as DispatcherType } from 'undici';
+import { currentDispatcher, replaceDispatcher } from '@/global-dispatcher';
 import { proxiedConnector, socksProxyOf, usesEnvProxy, type EnvSocksProxy } from '@/proxy';
 
 /** What a host's check needs from a system's config entry. */
@@ -255,8 +256,8 @@ export async function installPins(
   if (pins.size === 0) {
     return NO_PINS;
   }
-  const { Agent, Dispatcher, EnvHttpProxyAgent, Pool, buildConnector, getGlobalDispatcher, setGlobalDispatcher } =
-    await import('undici');
+  const undici = await import('undici');
+  const { Agent, Dispatcher, EnvHttpProxyAgent, Pool, buildConnector } = undici;
   // The certificate is checked here instead; a resumed TLS session presents
   // none to check, so none is cached.
   const unchecked = { rejectUnauthorized: false, maxCachedSessions: 0 };
@@ -275,7 +276,7 @@ export async function installPins(
         }),
       }),
   };
-  const previous = getGlobalDispatcher();
+  const previous = currentDispatcher(undici);
   const base = underneath.get(previous) ?? previous;
   const route = routeOf(base);
   const checked =
@@ -298,7 +299,7 @@ export async function installPins(
   }
   const router = new PinRouter();
   underneath.set(router, base);
-  setGlobalDispatcher(router);
+  const putBack = replaceDispatcher(undici, router);
   return {
     wrap: (factory) => async (spec) => {
       // A host no URL can hold is pinned by nothing; the factory's own error says why.
@@ -312,7 +313,7 @@ export async function installPins(
       }
     },
     restore: async () => {
-      setGlobalDispatcher(previous);
+      putBack();
       // Not close(), which would wait on a connect still retrying.
       await checked.destroy();
     },

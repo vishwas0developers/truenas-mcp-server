@@ -13,6 +13,7 @@
 
 import type { ConnectionOptions } from 'node:tls';
 import type { buildConnector as BuildConnector, Dispatcher } from 'undici';
+import { currentDispatcher, replaceDispatcher } from '@/global-dispatcher';
 import type { PinnedSystem } from '@/pinning';
 import { tunnelConnector, type SocksProxy } from '@/socks';
 
@@ -207,8 +208,9 @@ export async function installSocksProxy(): Promise<SocksInstall | undefined> {
   if (proxy === undefined) {
     return undefined;
   }
-  const { Agent, buildConnector, getGlobalDispatcher, setGlobalDispatcher } = await import('undici');
-  const previous = getGlobalDispatcher();
+  const undici = await import('undici');
+  const { Agent, buildConnector } = undici;
+  const previous = currentDispatcher(undici);
   if (previous.constructor.name !== 'Agent') {
     throw new Error(
       `The server cannot go through the SOCKS proxy ${proxy.display}: this process's global ` +
@@ -217,11 +219,11 @@ export async function installSocksProxy(): Promise<SocksInstall | undefined> {
   }
   const agent = new Agent({ connect: proxiedConnector(proxy, {}, buildConnector({})) });
   socksDispatchers.set(agent, proxy);
-  setGlobalDispatcher(agent);
+  const putBack = replaceDispatcher(undici, agent);
   return {
     proxy,
     restore: async () => {
-      setGlobalDispatcher(previous);
+      putBack();
       await agent.destroy();
     },
   };

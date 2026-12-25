@@ -13,6 +13,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    setupFiles: ['tests/helpers/node-dispatcher.ts'],
     globals: true,
     // tests/helpers/ holds shared spec logic — parsers for the wire shapes the
     // tier-2 suite reads. Its own unit tests belong here in tier 0/1, not in
