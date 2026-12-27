@@ -3,7 +3,7 @@
 ## Source
 
 - Repository: https://github.com/truenas/mcp (official; not the archived `truenas/truenas-mcp`)
-- Release `v0.2.5`, commit `a15e7d6fbbf9afdbb46d2b71599c98cf30b3900a`, local branch `local`, push URL disabled
+- Release `v0.2.5`, commit `a15e7d6fbbf9afdbb46d2b71599c98cf30b3900a`, our branch `workspace-custom`. `origin` is our fork; pushing to `upstream` is disabled
 - License: AGPL-3.0-only (`LICENSE`)
 - Supports TrueNAS 25.10.0 and newer. Upstream calls it early access: use it at your own risk on a real NAS.
 - Local patch: certificate pins and SOCKS work on Node 26 (`packages/server/src/global-dispatcher.ts`). Upstream CI only runs Node 22 and 24.
